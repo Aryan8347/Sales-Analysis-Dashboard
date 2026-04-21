@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales & Revenue Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/charts/loader.js"></script>
+  <script src="https://canvasjs.com/assets/script/canvasjs.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div class="loader-content">
+    <div class="spinner"></div>
+    <p>Loading Analytics...</p>
+  </div>
+</div>
+
+<!-- Top Navbar -->
+<nav class="topbar">
+  <div class="topbar-left">
+    <div class="logo">📊 <span>SalesIQ</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-section="overview">Overview</button>
+      <button class="nav-tab" data-section="products">Products</button>
+      <button class="nav-tab" data-section="customers">Customers</button>
+      <button class="nav-tab" data-section="trends">Trends</button>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="live-badge">● LIVE DATA</div>
+    <div class="user-badge">Admin ▾</div>
+  </div>
+</nav>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <span class="filter-label">🔽 Filters:</span>
+
+  <div class="filter-item">
+    <label>City</label>
+    <select id="f_city"><option value="">All</option></select>
+  </div>
+  <div class="filter-item">
+    <label>Product Line</label>
+    <select id="f_product"><option value="">All</option></select>
+  </div>
+  <div class="filter-item">
+    <label>Gender</label>
+    <select id="f_gender">
+      <option value="">All</option>
+      <option value="Male">Male</option>
+      <option value="Female">Female</option>
+    </select>
+  </div>
+  <div class="filter-item">
+    <label>Customer Type</label>
+    <select id="f_ctype">
+      <option value="">All</option>
+      <option value="Member">Member</option>
+      <option value="Normal">Normal</option>
+    </select>
+  </div>
+  <div class="filter-item">
+    <label>Payment</label>
+    <select id="f_payment">
+      <option value="">All</option>
+      <option value="Ewallet">Ewallet</option>
+      <option value="Cash">Cash</option>
+      <option value="Credit card">Credit card</option>
+    </select>
+  </div>
+  <div class="filter-item">
+    <label>Month</label>
+    <select id="f_month">
+      <option value="">All</option>
+      <option value="1">January</option>
+      <option value="2">February</option>
+      <option value="3">March</option>
+    </select>
+  </div>
+
+  <button class="reset-btn" id="resetFilters">✕ Reset</button>
+</div>
+
+<!-- Main Content -->
+<div class="main-content" id="mainContent">
+
+  <!-- ===== SECTION: OVERVIEW ===== -->
+  <section id="sec-overview" class="section active">
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card" id="kpi-revenue">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-body">
+          <p>Total Revenue</p>
+          <h2 id="v-revenue">—</h2>
+        </div>
+        <div class="kpi-delta positive" id="d-revenue"></div>
+      </div>
+      <div class="kpi-card" id="kpi-tx">
+        <div class="kpi-icon">🛒</div>
+        <div class="kpi-body">
+          <p>Transactions</p>
+          <h2 id="v-tx">—</h2>
+        </div>
+        <div class="kpi-delta" id="d-tx"></div>
+      </div>
+      <div class="kpi-card" id="kpi-profit">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-body">
+          <p>Gross Profit</p>
+          <h2 id="v-profit">—</h2>
+        </div>
+        <div class="kpi-delta positive" id="d-profit"></div>
+      </div>
+      <div class="kpi-card" id="kpi-qty">
+        <div class="kpi-icon">📦</div>
+        <div class="kpi-body">
+          <p>Units Sold</p>
+          <h2 id="v-qty">—</h2>
+        </div>
+        <div class="kpi-delta" id="d-qty"></div>
+      </div>
+      <div class="kpi-card" id="kpi-rating">
+        <div class="kpi-icon">⭐</div>
+        <div class="kpi-body">
+          <p>Avg. Rating</p>
+          <h2 id="v-rating">—</h2>
+        </div>
+        <div class="kpi-delta positive" id="d-rating"></div>
+      </div>
+      <div class="kpi-card" id="kpi-avg">
+        <div class="kpi-icon">🎯</div>
+        <div class="kpi-body">
+          <p>Avg. Sale Value</p>
+          <h2 id="v-avg">—</h2>
+        </div>
+        <div class="kpi-delta positive" id="d-avg"></div>
+      </div>
+    </div>
+
+    <!-- Chart Grid Row 1 -->
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Revenue by City <span class="badge">Google Charts</span></h3>
+          <p class="sub">Branch revenue comparison — Pie distribution</p>
+        </div>
+        <div id="g-city-pie" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Revenue by Product Line <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Total sales per product category</p>
+        </div>
+        <div id="c-product-bar" class="chart-box"></div>
+      </div>
+    </div>
+
+    <!-- Chart Grid Row 2 -->
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Payment Method Usage <span class="badge">Google Charts</span></h3>
+          <p class="sub">Revenue split across payment types</p>
+        </div>
+        <div id="g-payment-donut" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Revenue by Customer Type <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Member vs Normal customer revenue</p>
+        </div>
+        <div id="c-ctype-bar" class="chart-box"></div>
+      </div>
+    </div>
+
+    <!-- Full Width D3 -->
+    <div class="chart-grid g1">
+      <div class="card">
+        <div class="card-header">
+          <h3>Sales vs Gross Income — Interactive Scatter <span class="badge d3">D3.js</span></h3>
+          <p class="sub">Each bubble = one product line. Hover for details. Bubble size = Quantity sold.</p>
+        </div>
+        <div id="d-scatter" class="chart-box chart-tall"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECTION: PRODUCTS ===== -->
+  <section id="sec-products" class="section">
+
+    <div class="chart-grid g1">
+      <div class="card">
+        <div class="card-header">
+          <h3>Gross Income by Product Line <span class="badge d3">D3.js</span></h3>
+          <p class="sub">Horizontal animated bar — click a bar to isolate</p>
+        </div>
+        <div id="d-prod-hbar" class="chart-box chart-tall"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Quantity Sold by Product <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Units sold per category</p>
+        </div>
+        <div id="c-qty-spline" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Avg Unit Price by Product <span class="badge">Google Charts</span></h3>
+          <p class="sub">Average pricing per category</p>
+        </div>
+        <div id="g-price-bar" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Rating Distribution by Product <span class="badge d3">D3.js</span></h3>
+          <p class="sub">Average customer rating per product line</p>
+        </div>
+        <div id="d-rating-bar" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Tax Revenue by Product <span class="badge">CanvasJS</span></h3>
+          <p class="sub">5% tax collected per category</p>
+        </div>
+        <div id="c-tax-bar" class="chart-box"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECTION: CUSTOMERS ===== -->
+  <section id="sec-customers" class="section">
+
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Member vs Normal — Revenue Share <span class="badge">Google Charts</span></h3>
+          <p class="sub">Membership contribution to total revenue</p>
+        </div>
+        <div id="g-member-pie" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Gender Spend Comparison <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Total expenditure by gender across product lines</p>
+        </div>
+        <div id="c-gender-bar" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g1">
+      <div class="card">
+        <div class="card-header">
+          <h3>Customer Type × Product × Revenue <span class="badge d3">D3.js</span></h3>
+          <p class="sub">Grouped bar | hover to compare Member vs Normal spending per category</p>
+        </div>
+        <div id="d-grouped-bar" class="chart-box chart-tall"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Top Cities by Avg Rating <span class="badge">Google Charts</span></h3>
+          <p class="sub">Which city gives the best satisfaction score?</p>
+        </div>
+        <div id="g-city-rating" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Payment Preference by Gender <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Stacked breakdown of how each gender pays</p>
+        </div>
+        <div id="c-payment-gender" class="chart-box"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECTION: TRENDS ===== -->
+  <section id="sec-trends" class="section">
+
+    <div class="chart-grid g1">
+      <div class="card">
+        <div class="card-header">
+          <h3>Daily Revenue Over Time <span class="badge">Google Charts</span></h3>
+          <p class="sub">Tracks total revenue each day across all cities</p>
+        </div>
+        <div id="g-daily-line" class="chart-box chart-tall"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Revenue by Month <span class="badge">CanvasJS</span></h3>
+          <p class="sub">Jan vs Feb vs Mar performance</p>
+        </div>
+        <div id="c-monthly-bar" class="chart-box"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Monthly Revenue by Product <span class="badge">Google Charts</span></h3>
+          <p class="sub">Stacked column — which product drove each month</p>
+        </div>
+        <div id="g-monthly-stack" class="chart-box"></div>
+      </div>
+    </div>
+
+    <div class="chart-grid g1">
+      <div class="card">
+        <div class="card-header">
+          <h3>Sales Volume Heatmap — Day × Hour <span class="badge d3">D3.js</span></h3>
+          <p class="sub">Colour intensity = total sales (hover for exact value)</p>
+        </div>
+        <div id="d-heatmap" class="chart-box chart-tall"></div>
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /main-content -->
+
+<script src="script.js"></script>
+</body>
+</html>
